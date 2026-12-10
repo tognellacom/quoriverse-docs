@@ -1,0 +1,513 @@
+openapi: 3.1.0
+info:
+  title: Quoriverse API
+  version: 1.0.0
+  description: |
+    Public API v1 of Quoriverse. Start creator workflows, fetch status and results, approve or reject, export and read the wallet.
+    This file is the single source of the contract; a test checks that every `/api/v1` route is listed here and the other way round.
+
+    **Authentication.** Create an API key in the portal (Settings -> API) and send it as `Authorization: Bearer <key>`.
+    The key is shown once. Scopes: `runs:read`, `runs:write`, `brands:read`, `wallet:read`. A key only reaches its own workspace;
+    objects of other workspaces answer `404`.
+
+    **Errors.** Always `{"error":{"code":"...","message":"..."}}` with the matching HTTP status. Codes are stable, messages are for humans.
+
+    **Money** is always integer CHF rappen (`estimateRappen`, `balanceRappen`, ...).
+
+    **Rate limit.** 60 requests per minute per key. Over the limit: `429` with `Retry-After` (seconds). Every response carries
+    `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (unix seconds).
+
+    **Pagination.** List endpoints take `limit` (1-100, default 20) and `cursor` and return `{"data":[...],"nextCursor":"..."|null}`.
+
+    **Idempotency.** `POST /runs` accepts an `Idempotency-Key` header. The same key with the same body returns the first response
+    (header `Idempotent-Replayed: true`) and never starts a second run or reserves credit twice; the same key with a different body answers `422`.
+
+    **Stable ids.** Built-in flows have readable ids (see `WorkflowId`). Own chains get `chain-<name>` (unique per workspace, never changes on rename).
+    Brands, channels and runs keep their ids for good. `content-recycling` is an alias of `repurpose-content`.
+servers:
+  - url: https://app.quoriverse.com
+security:
+  - bearerAuth: []
+tags:
+  - name: Flows
+  - name: Brands
+  - name: Runs
+  - name: Wallet
+paths:
+  /api/v1/workflows:
+    get:
+      tags: [Flows]
+      operationId: listWorkflows
+      summary: List all flow ids (built-in flows and own chains) with their input fields
+      description: Needs scope `runs:read`. Own chains are listed with their readable id; `GET /workflows/{id}` shows their input fields. Own chains cannot be started through the API yet (`startable:false`).
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of flows
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Workflow'}
+                  nextCursor: {type: [string, 'null']}
+                  aliases:
+                    type: object
+                    additionalProperties: {$ref: '#/components/schemas/WorkflowId'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/workflows/{id}:
+    get:
+      tags: [Flows]
+      operationId: getWorkflow
+      summary: One flow with its input fields (own chains: also steps and approval points)
+      description: Needs scope `runs:read`.
+      parameters:
+        - $ref: '#/components/parameters/WorkflowIdParam'
+      responses:
+        '200':
+          description: The flow
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workflow: {$ref: '#/components/schemas/Workflow'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/workflows/{id}/estimate:
+    get:
+      tags: [Flows]
+      operationId: estimateWorkflow
+      summary: Cost estimate before starting (the amount a start reserves)
+      description: Needs scope `runs:read`. Query parameters depend on the flow (`quality`, `count`, `brandId`, `channels`, `languages`).
+      parameters:
+        - $ref: '#/components/parameters/WorkflowIdParam'
+        - {name: quality, in: query, schema: {$ref: '#/components/schemas/Quality'}}
+        - {name: count, in: query, schema: {type: integer}}
+        - {name: brandId, in: query, schema: {type: string}}
+        - {name: channels, in: query, description: Comma-separated channel ids, schema: {type: string}}
+        - {name: languages, in: query, description: Comma-separated language codes (product-package), schema: {type: string}}
+      responses:
+        '200':
+          description: Estimate in CHF rappen
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estimate:
+                    type: object
+                    properties:
+                      estimateRappen: {type: integer}
+                    additionalProperties: true
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/brands:
+    get:
+      tags: [Brands]
+      operationId: listBrands
+      summary: List brands (with their channels)
+      description: Needs scope `brands:read`.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of brands
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Brand'}
+                  nextCursor: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/brands/{id}:
+    get:
+      tags: [Brands]
+      operationId: getBrand
+      summary: One brand
+      description: Needs scope `brands:read`.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The brand
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  brand: {$ref: '#/components/schemas/Brand'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/brands/{id}/channels:
+    get:
+      tags: [Brands]
+      operationId: listBrandChannels
+      summary: Channels of a brand
+      description: Needs scope `brands:read`. Channel ids are stable; use them in `input.channels` when starting a run.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of channels
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Channel'}
+                  nextCursor: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs:
+    get:
+      tags: [Runs]
+      operationId: listRuns
+      summary: List runs, newest first
+      description: Needs scope `runs:read`.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Run'}
+                  nextCursor: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      tags: [Runs]
+      operationId: startRun
+      summary: Start a run
+      description: |
+        Needs scope `runs:write`. Same rules as in the portal: the estimated cost is reserved in the wallet (`402 insufficient_balance`
+        if it does not fit), moderation runs, and the run stops at its approval point. The run is processed in the background:
+        poll `GET /runs/{id}`. Get the price first with `GET /workflows/{id}/estimate`.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Up to 128 characters (letters, digits, `-_.:`). A retry with the same key and body returns the first response.
+          schema: {type: string, maxLength: 128}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workflow]
+              properties:
+                workflow: {$ref: '#/components/schemas/WorkflowId'}
+                brandId: {type: string, description: Optional if the workspace has exactly one brand}
+                quality: {$ref: '#/components/schemas/Quality'}
+                input:
+                  type: object
+                  description: Input fields of the flow, see `GET /workflows/{id}`
+                  additionalProperties: true
+            examples:
+              creatorPost:
+                value: {workflow: creator-post, brandId: 5b1c0a3e-0000-4000-8000-000000000000, input: {topic: Cold brew tips}}
+      responses:
+        '202':
+          description: Run accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run: {$ref: '#/components/schemas/Run'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}:
+    get:
+      tags: [Runs]
+      operationId: getRun
+      summary: Status of a run
+      description: Needs scope `runs:read`. `status`: queued, running, awaiting_approval, completed, failed, rejected.
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run: {$ref: '#/components/schemas/Run'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/result:
+    get:
+      tags: [Runs]
+      operationId: getRunResult
+      summary: Result of a run (texts and image links)
+      description: |
+        Needs scope `runs:read`. Available when the run awaits approval or is completed (`409 result_not_ready` before).
+        Images carry a `url` that works without a key for 10 minutes (`urlExpiresAt`); fetch the result again for fresh links.
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run: {$ref: '#/components/schemas/Run'}
+                  result:
+                    type: object
+                    description: Texts per channel/post/slide, image brief and images (flow dependent)
+                    properties:
+                      images:
+                        type: array
+                        items: {$ref: '#/components/schemas/ResultImage'}
+                    additionalProperties: true
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/images/{shot}:
+    get:
+      tags: [Runs]
+      operationId: getRunImage
+      summary: One image of a run
+      description: Needs scope `runs:read`, or the short-lived signed link (`kid`, `exp`, `sig`) from the result.
+      security:
+        - bearerAuth: []
+        - signedLink: []
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+        - {name: shot, in: path, required: true, schema: {type: string}}
+        - {name: version, in: query, description: Specific 1-based version instead of the selected one, schema: {type: integer}}
+        - {name: kid, in: query, description: Key id of the signed link, schema: {type: string}}
+        - {name: exp, in: query, description: Expiry of the signed link (unix seconds), schema: {type: integer}}
+        - {name: sig, in: query, description: Signature of the signed link, schema: {type: string}}
+      responses:
+        '200':
+          description: The image bytes
+          content:
+            image/png: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/decision:
+    post:
+      tags: [Runs]
+      operationId: decideRun
+      summary: Approve or reject a run that awaits approval
+      description: Needs scope `runs:write`. `edits` has the same shape as the portal's approval edits (posts, hashtags, alt texts, ...).
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: {type: string, enum: [approve, reject]}
+                comment: {type: string}
+                edits: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: The run after the decision
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  run: {$ref: '#/components/schemas/Run'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/export:
+    get:
+      tags: [Runs]
+      operationId: exportRun
+      summary: ZIP export of an approved run
+      description: Needs scope `runs:read`. `409 not_approved` until the run is approved.
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+      responses:
+        '200':
+          description: ZIP with texts and images
+          content:
+            application/zip: {schema: {type: string, format: binary}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/wallet:
+    get:
+      tags: [Wallet]
+      operationId: getWallet
+      summary: Wallet balance
+      description: Needs scope `wallet:read`. Amounts in CHF rappen.
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wallet:
+                    type: object
+                    additionalProperties: true
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/wallet/transactions:
+    get:
+      tags: [Wallet]
+      operationId: listWalletTransactions
+      summary: Wallet history, newest first
+      description: Needs scope `wallet:read`.
+      parameters:
+        - {name: limit, in: query, description: 1-50 (default 20), schema: {type: integer, minimum: 1, maximum: 50}}
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {type: object, additionalProperties: true}
+                  nextCursor: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: API key `qv_live_...` from the portal
+    signedLink:
+      type: apiKey
+      in: query
+      name: sig
+      description: Short-lived link from `GET /runs/{id}/result` (also needs `kid` and `exp`)
+  parameters:
+    Limit: {name: limit, in: query, description: Page size 1-100 (default 20), schema: {type: integer, minimum: 1, maximum: 100}}
+    Cursor: {name: cursor, in: query, description: '`nextCursor` of the previous page', schema: {type: string}}
+    WorkflowIdParam:
+      name: id
+      in: path
+      required: true
+      description: Built-in flow id (or alias) or the id of an own chain (`chain-...`)
+      schema: {type: string}
+    RunIdParam: {name: id, in: path, required: true, schema: {type: string}}
+  responses:
+    Error:
+      description: Error. 400 invalid input, 401 key missing/invalid/revoked, 402 insufficient balance, 403 missing scope or moderation, 404 not found (also other workspaces), 409 conflict, 422 idempotency key reused, 429 rate limit, 5xx server.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, examples: [insufficient_scope]}
+            message: {type: string}
+          additionalProperties: true
+    WorkflowId:
+      type: string
+      description: Stable id of a built-in flow. Own chains use `chain-<name>`. `content-recycling` is accepted as an alias of `repurpose-content`.
+      enum: [creator-post, weekly-plan, carousel-post, repurpose-content, product-package, product-copy, product-photos, content-recycling]
+    Quality:
+      type: string
+      enum: [draft, standard, premium]
+    Workflow:
+      type: object
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [builtin, chain]}
+        name: {type: string}
+        description: {type: string}
+        startable: {type: boolean}
+        aliases: {type: array, items: {type: string}}
+        partOf: {type: string}
+        estimateRappen: {type: integer}
+        input:
+          type: array
+          items: {$ref: '#/components/schemas/InputField'}
+      additionalProperties: true
+    InputField:
+      type: object
+      properties:
+        name: {type: string}
+        type: {type: string}
+        required: {type: boolean}
+        description: {type: string}
+        enum: {type: array, items: {type: string}}
+        min: {type: integer}
+        max: {type: integer}
+    Brand:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        persona: {type: string}
+        style: {type: string}
+        tone: {type: string}
+        niche: {type: string}
+        audience: {type: string}
+        contentLanguage: {type: string}
+        imageQuality: {type: [string, 'null']}
+        timezone: {type: [string, 'null']}
+        hasLogo: {type: boolean}
+        pillars: {type: array, items: {type: object, additionalProperties: true}}
+        channels: {type: array, items: {$ref: '#/components/schemas/Channel'}}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    Channel:
+      type: object
+      properties:
+        id: {type: string}
+        platform: {type: string}
+        name: {type: string}
+        url: {type: string}
+        mediaTypes: {type: array, items: {type: string}}
+        active: {type: boolean}
+    Run:
+      type: object
+      properties:
+        id: {type: string}
+        workflow: {$ref: '#/components/schemas/WorkflowId'}
+        brandId: {type: [string, 'null']}
+        brandName: {type: [string, 'null']}
+        status: {type: string, enum: [queued, running, awaiting_approval, completed, failed, rejected]}
+        createdAt: {type: string, format: date-time}
+        needsApproval: {type: boolean}
+        billing:
+          type: [object, 'null']
+          properties:
+            estimateRappen: {type: integer}
+            costRappen: {type: integer}
+            settled: {type: boolean}
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string}
+              status: {type: string}
+    ResultImage:
+      type: object
+      properties:
+        id: {type: string}
+        url: {type: string, description: Short-lived link, works without a key}
+        urlExpiresAt: {type: string, format: date-time}
+      additionalProperties: true
