@@ -43,6 +43,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
+        - {name: include, in: query, description: 'With `input`, own chains also carry their input fields (as `GET /workflows/{id}` does).', schema: {type: string, enum: [input]}}
       responses:
         '200':
           description: Page of flows

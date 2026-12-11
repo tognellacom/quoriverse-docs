@@ -15,6 +15,7 @@ Quoriverse is the creator engine: a team of AI roles that turns a topic into rea
 | [Credits & wallet](help/en/credits-wallet.md) | [Credits & Wallet](help/de/credits-wallet.md) |
 | [Approval & download](help/en/approval-download.md) | [Freigabe & Download](help/de/approval-download.md) |
 | [Privacy](help/en/privacy.md) | [Datenschutz](help/de/privacy.md) |
+| [Use Quoriverse through the API](help/en/api.md) | [Quoriverse über die API nutzen](help/de/api.md) |
 | [FAQ](help/en/faq.md) | [FAQ](help/de/faq.md) |
 
 ## API (v1)
@@ -30,6 +31,7 @@ Start workflows from your own scripts, automations (Make, Zapier, n8n) and AI as
 | [Credits](api/credits.md) | Estimates, reservation, charging |
 | [Errors](api/errors.md) | Error format and all error codes |
 | [Limits](api/limits.md) | Rate limit, pagination, idempotency, size limits |
+| [MCP (AI assistants)](api/mcp.md) | Use Quoriverse from Claude Code, Claude Desktop and your own agents |
 | [Changelog](api/changelog.md) | Changes per version |
 
 The machine-readable contract is [`api/openapi.yaml`](api/openapi.yaml) (OpenAPI 3.1).

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- MCP server at `/mcp` (API key, same scopes): see `mcp.md`. `GET /workflows?include=input` adds the input fields of own chains.
+
 ## 1.0.0
 
 First public version of the Quoriverse API.
