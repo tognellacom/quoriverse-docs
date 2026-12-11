@@ -11,6 +11,8 @@ Du kannst Quoriverse aus ChatGPT oder Claude nutzen, ohne einen API-Schlüssel z
 3. Bitte den Assistenten zum Beispiel: «Starte `creator-post` für Marke Mia auf Instagram zum Thema Cold Brew.» Im Portal findest du bei jedem Ablauf unter **In API nutzen** den Reiter **Im KI-Assistenten nutzen** mit einem fertigen Satz samt deiner Marken-ID zum Kopieren.
 4. Die Kosten werden wie im Portal von deinem Guthaben reserviert, und ohne deine Freigabe wird nichts veröffentlicht.
 
+Der Assistent zeigt die erzeugten Bilder direkt im Chat als kleine Vorschauen (bis zu 8, in der Reihenfolge der Slides) und bietet einen Download-Link an: ein ZIP mit den Bildern in voller Grösse und den Texten, 24 Stunden gültig, dazu einen Link zum Lauf im Portal. So kannst du prüfen, freigeben und herunterladen, ohne das Portal zu öffnen. Öffne die Links in deinem eigenen Browser; der Assistent kann sie nicht selbst öffnen.
+
 Verbundene Assistenten siehst du unter **Konto › API & Integrationen**, mit dem Zeitpunkt der letzten Nutzung. Mit **Trennen** endet der Zugriff sofort; der Assistent muss sich neu anmelden. Läufe, die so gestartet wurden, zeigen im Guthaben-Verlauf «über ChatGPT» oder «über Claude».
 
 Mehr für Entwickler: [MCP-Server-Dokumentation](https://github.com/tognellacom/quoriverse-docs/blob/main/mcp.md).

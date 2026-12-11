@@ -258,8 +258,10 @@ paths:
       description: |
         Needs scope `runs:read`. Available when the run awaits approval or is completed (`409 result_not_ready` before).
         Images carry a `url` that works without a key for 10 minutes (`urlExpiresAt`); fetch the result again for fresh links.
+        With `previews=1` each image also has a `previewUrl` (max 768 px long edge, JPEG, same validity). The `download` object has a signed link to the ZIP (full-size images and texts, valid 24 hours; `available` once the run is approved) and the link to the run in the portal.
       parameters:
         - $ref: '#/components/parameters/RunIdParam'
+        - {name: previews, in: query, description: 'Set to `1` to add a `previewUrl` per image', schema: {type: integer, enum: [1]}}
       responses:
         '200':
           description: Result
@@ -269,6 +271,13 @@ paths:
                 type: object
                 properties:
                   run: {$ref: '#/components/schemas/Run'}
+                  download:
+                    type: object
+                    properties:
+                      url: {type: string, description: Signed link to the ZIP, works without a key for 24 hours}
+                      expiresAt: {type: string, format: date-time}
+                      portalUrl: {type: string, description: Link to the run in the portal}
+                      available: {type: boolean, description: True once the run is approved (the ZIP needs an approved run)}
                   result:
                     type: object
                     description: Texts per channel/post/slide, image brief and images (flow dependent)
@@ -329,6 +338,47 @@ paths:
                 type: object
                 properties:
                   run: {$ref: '#/components/schemas/Run'}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/previews/{shot}:
+    get:
+      tags: [Runs]
+      operationId: getRunImagePreview
+      summary: Small preview of one image
+      description: Needs scope `runs:read`, or the short-lived signed link from `GET /runs/{id}/result?previews=1`. Long edge at most 768 px, JPEG. `404 image_not_found` if no preview can be made.
+      security:
+        - bearerAuth: []
+        - signedLink: []
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+        - {name: shot, in: path, required: true, schema: {type: string}}
+        - {name: kid, in: query, description: Key id of the signed link, schema: {type: string}}
+        - {name: exp, in: query, description: Expiry of the signed link (unix seconds), schema: {type: integer}}
+        - {name: sig, in: query, description: Signature of the signed link, schema: {type: string}}
+      responses:
+        '200':
+          description: The preview image
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+        default: {$ref: '#/components/responses/Error'}
+  /api/v1/runs/{id}/download:
+    get:
+      tags: [Runs]
+      operationId: downloadRunZip
+      summary: ZIP of an approved run (images and texts)
+      description: Same ZIP as `export`. Needs scope `runs:read`, or the signed link (valid 24 hours) from the `download` object of the result.
+      security:
+        - bearerAuth: []
+        - signedLink: []
+      parameters:
+        - $ref: '#/components/parameters/RunIdParam'
+        - {name: kid, in: query, description: Key id of the signed link, schema: {type: string}}
+        - {name: exp, in: query, description: Expiry of the signed link (unix seconds), schema: {type: integer}}
+        - {name: sig, in: query, description: Signature of the signed link, schema: {type: string}}
+      responses:
+        '200':
+          description: The ZIP
+          content:
+            application/zip: {schema: {type: string, format: binary}}
         default: {$ref: '#/components/responses/Error'}
   /api/v1/runs/{id}/export:
     get:
@@ -505,10 +555,13 @@ components:
             properties:
               id: {type: string}
               status: {type: string}
+              error: {type: string, description: 'Only on a failed step: the reason, e.g. provider_timeout, provider_unavailable, content_blocked.'}
     ResultImage:
       type: object
       properties:
         id: {type: string}
         url: {type: string, description: Short-lived link, works without a key}
         urlExpiresAt: {type: string, format: date-time}
+        previewUrl: {type: string, description: 'Only with previews=1: small preview (max 768 px, JPEG), works without a key'}
+        previewUrlExpiresAt: {type: string, format: date-time}
       additionalProperties: true

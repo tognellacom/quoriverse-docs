@@ -27,4 +27,4 @@ A missing scope answers `403 insufficient_scope`. A missing or invalid key answe
 
 ## Image links
 
-Result images carry a signed `url` that works **without** a key for 10 minutes (`urlExpiresAt`). Fetch the result again for fresh links.
+Result images carry a signed `url` that works **without** a key for 10 minutes (`urlExpiresAt`). Fetch the result again for fresh links. The ZIP link (`download.url`) and preview links work without a key too; the ZIP link is valid for 24 hours.

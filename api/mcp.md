@@ -71,14 +71,19 @@ Restart Claude Desktop afterwards. Other agents: point any MCP client that suppo
 | `estimate` | `runs:read` | Price in CHF rappen before you start |
 | `start_run` | `runs:write` | Starts a flow; the estimate is reserved in the wallet |
 | `run_status` | `runs:read` | Status; a run that waits for approval includes the link to the approval in the portal |
-| `get_result` | `runs:read` | Summary, texts and images as links (valid 10 minutes); approval link if it waits |
-| `approve_run` | `runs:write` | Approves, optionally with `edits` |
+| `get_result` | `runs:read` | Summary, texts and up to 8 small preview images shown inline in the chat (max. 768 px, JPEG); image links (valid 10 minutes), ZIP download link (valid 24 hours), portal link; approval link if it waits |
+| `get_download` | `runs:read` | Download link for the ZIP (full-size images and texts, valid 24 hours) and the link to the run in the portal |
+| `approve_run` | `runs:write` | Approves, optionally with `edits`; answers with the download link and a short summary |
 | `reject_run` | `runs:write` | Rejects and releases the reservation |
 | `wallet_balance` | `wallet:read` | Balance and reserved amount |
 
 `tools/list` only shows the tools your key's scopes allow. Tools accept the stable flow ids from `workflows-and-ids.md`
 (including the alias `content-recycling`) and return them in their answers. Own chains are listed with their input fields but cannot be started
 through the API yet. Errors come back with the same codes as the API (`errors.md`), e.g. `insufficient_balance`.
+
+## Images in the chat
+
+`get_result` returns the images twice: as MCP image content (`type: "image"`, base64, long edge at most 768 px, JPEG, aimed at under 150 KB, up to 8 in slide order) so ChatGPT and Claude show them inline without opening any address, and as links in the JSON. The download link and the portal link are also sent as `resource_link` content: the user opens them in their own browser. In the same way `get_download` and `approve_run` return the ZIP link. The server instructions tell the assistant to show the previews and offer the download link. The REST equivalent is `GET /api/v1/runs/{id}/result?previews=1` (`previewUrl` per image and a `download` object).
 
 ## Example prompts
 
@@ -94,4 +99,4 @@ Nothing is published without approval.
 
 The assistant provider (for example Anthropic) sees what you and the tools exchange: your prompts, brand details, generated texts and image links.
 Quoriverse only sees the tool calls made with your key or connection. Use a key with the smallest scopes you need (for example `runs:read` only to look at results),
-keep it secret, and revoke it in the portal if it leaks. Image links work without a key for 10 minutes, so do not share them.
+keep it secret, and revoke it in the portal if it leaks. Image links work without a key for 10 minutes and the download link for 24 hours, so do not share them.
