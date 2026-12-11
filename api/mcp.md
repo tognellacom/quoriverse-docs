@@ -9,17 +9,23 @@ The MCP server uses the same scopes, wallet, moderation, approval and limits as 
 
 ## Set up in ChatGPT
 
-1. Open **Settings -> Connectors** (switch on **Developer mode** under *Advanced* if custom connectors are hidden) and choose **Create**.
-2. Name: `Quoriverse`. MCP server URL: `https://app.quoriverse.com/mcp`. Authentication: **OAuth**.
-3. ChatGPT opens the Quoriverse consent page. Sign in, check the workspace and permissions and press **Allow**.
-4. In a chat, add the Quoriverse connector (the **+** menu -> **More**) and ask, for example: "Start `creator-post` for brand Mia on Instagram about cold brew."
+Set up once on a computer at chatgpt.com, then use it in the app too (custom connectors cannot be added in the phone app).
+
+1. On chatgpt.com open **Settings -> Connectors**. If custom connectors are hidden, switch on **Developer mode** under *Advanced*.
+2. Choose **Create**. Name: `Quoriverse`. Paste the server address `https://app.quoriverse.com/mcp`. Authentication: **OAuth**.
+3. Sign in to Quoriverse, check the permissions and press **Allow**.
+4. In a chat, add Quoriverse via the **+** menu and ask: "Make a creator post about cold brew."
 
 ## Set up in Claude (web, app and desktop)
 
+Works on the computer and in the Claude app on your phone.
+
 1. Open **Settings -> Connectors** and choose **Add custom connector**.
-2. Name: `Quoriverse`. URL: `https://app.quoriverse.com/mcp`. Leave the OAuth client fields empty: Claude registers itself.
-3. Press **Connect**. Sign in on the Quoriverse consent page, check the workspace and permissions and press **Allow**.
-4. In a chat, switch the connector on and ask, for example: "Make a weekly plan for my brand with Quoriverse, show me the price first."
+2. Name: `Quoriverse`. Paste the server address `https://app.quoriverse.com/mcp`. Leave the OAuth fields empty.
+3. Press **Connect**, sign in to Quoriverse, check the permissions and press **Allow**.
+4. In a chat, switch the connector on and ask: "Make a creator post about cold brew."
+
+After updates, reconnect the connector so new features appear. The same steps, with a copy button for the address, are in the portal under **Account -> API & integrations** (card "Connect with ChatGPT / Claude").
 
 Team plans: an owner adds the connector for the organisation first; every member then signs in with their own Quoriverse account.
 
@@ -81,6 +87,10 @@ Restart Claude Desktop afterwards. Other agents: point any MCP client that suppo
 (including the alias `content-recycling`) and return them in their answers. Own chains are listed with their input fields but cannot be started
 through the API yet. Errors come back with the same codes as the API (`errors.md`), e.g. `insufficient_balance`.
 
+## Carousel slides
+
+For carousels the previews, image links and the ZIP show the slides **with the text on the image** (same layout and font as the portal), ready to post. Text edits from the approval (`approve_run` with `edits`, or the portal) are used. The image without text is available per image as `rawUrl` in the result (or `?raw=1` on the image link).
+
 ## Images in the chat
 
 `get_result` returns the images twice: as MCP image content (`type: "image"`, base64, long edge at most 768 px, JPEG, aimed at under 150 KB, up to 8 in slide order) so ChatGPT and Claude show them inline without opening any address, and as links in the JSON. The download link and the portal link are also sent as `resource_link` content: the user opens them in their own browser. In the same way `get_download` and `approve_run` return the ZIP link. The server instructions tell the assistant to show the previews and offer the download link. The REST equivalent is `GET /api/v1/runs/{id}/result?previews=1` (`previewUrl` per image and a `download` object).
@@ -100,3 +110,17 @@ Nothing is published without approval.
 The assistant provider (for example Anthropic) sees what you and the tools exchange: your prompts, brand details, generated texts and image links.
 Quoriverse only sees the tool calls made with your key or connection. Use a key with the smallest scopes you need (for example `runs:read` only to look at results),
 keep it secret, and revoke it in the portal if it leaks. Image links work without a key for 10 minutes and the download link for 24 hours, so do not share them.
+
+## Result card in the chat (MCP App)
+
+`get_result` points to the UI resource `ui://quoriverse/result` (`_meta.ui.resourceUri`, plus `openai/outputTemplate` for ChatGPT). Hosts that support MCP Apps show a Quoriverse card in the chat:
+
+- title, brand, costs (estimated / so far), slides or posts with image and text (swipe, arrow buttons or arrow keys), caption and hashtags;
+- **Approve** (shows the amount: "Approve – 73 Credits (CHF 0.73) will be charged"; a double click approves once), **Reject** (optional comment), **Edit text** (changes are sent as `edits` to `approve_run`), **Open in portal**;
+- after approval: **Download ZIP** (signed link, valid 24 hours) and **Next post** (asks the assistant for the next post).
+
+When the card opens it calls `get_result` once more with `inline: false` (no inline images): a reloaded chat replays the old answer, so this brings the current status (no Approve button on an approved run) and fresh image links (they are valid 10 minutes). A broken image triggers the same refresh.
+
+The buttons only call `approve_run`, `reject_run`, `get_download` and `get_result` through the host, with the rights of your OAuth connection. A connection without `runs:write` can only read; the card says so. The resource has no keys in it, and its CSP allows only the Quoriverse domain. The card follows the language of the conversation (host locale), then the brand's language, then English (EN/DE).
+
+Hosts without UI support get the same text, preview images and links as before; the tool answer is unchanged (the card data is in `_meta`). Help for ChatGPT/Claude: ask the assistant to "show the result", then use the buttons.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Portal card "Connect with ChatGPT / Claude" (Account -> API & integrations): server address with copy button and 4-step guides for ChatGPT (set up once on a computer) and Claude; the landing page section "Works in ChatGPT and Claude" links to the guide. `mcp.md` follows the same steps.
+- Carousel slides now come with the text on the image (PNG, rendered on the server): image links, `get_result` previews and the ZIP (`images/01.png` …) are ready to post. `GET /runs/{id}/images/{shot}?raw=1` returns the image without text (`rawUrl` in the result). Edits from the approval are used.
+- Carousel slide layout: the text sits at the top or bottom of the slide (`textZone` per slide in the plan, the image AI keeps that half calm) on a soft warm scrim instead of a dark box in the middle; the title slide sets the title about 1.6× larger than the subline. Cached slide PNGs are re-rendered.
 - MCP server at `/mcp` (API key, same scopes): see `mcp.md`.
 - MCP OAuth 2.1 sign-in for ChatGPT and Claude (discovery, dynamic client registration, PKCE, refresh tokens); connected assistants can be disconnected in the portal. OAuth tokens work on `/mcp` only.
 - `GET /runs/{id}/result?previews=1` adds a small `previewUrl` per image (max 768 px, JPEG); the result always has a `download` object (signed ZIP link valid 24 hours, `GET /runs/{id}/download`, and the portal link). MCP `get_result` shows the previews inline, new tool `get_download`, `approve_run` returns the download link.

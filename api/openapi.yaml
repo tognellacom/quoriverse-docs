@@ -292,7 +292,7 @@ paths:
       tags: [Runs]
       operationId: getRunImage
       summary: One image of a run
-      description: Needs scope `runs:read`, or the short-lived signed link (`kid`, `exp`, `sig`) from the result.
+      description: Needs scope `runs:read`, or the short-lived signed link (`kid`, `exp`, `sig`) from the result. Carousel slides are returned as PNG with the slide text on the image; `raw=1` returns the image without text.
       security:
         - bearerAuth: []
         - signedLink: []
@@ -300,6 +300,7 @@ paths:
         - $ref: '#/components/parameters/RunIdParam'
         - {name: shot, in: path, required: true, schema: {type: string}}
         - {name: version, in: query, description: Specific 1-based version instead of the selected one, schema: {type: integer}}
+        - {name: raw, in: query, description: 'Carousel only: `1` returns the image without the slide text (the result also lists it as `rawUrl`)', schema: {type: integer, enum: [1]}}
         - {name: kid, in: query, description: Key id of the signed link, schema: {type: string}}
         - {name: exp, in: query, description: Expiry of the signed link (unix seconds), schema: {type: integer}}
         - {name: sig, in: query, description: Signature of the signed link, schema: {type: string}}
