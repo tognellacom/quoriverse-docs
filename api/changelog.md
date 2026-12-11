@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- MCP server at `/mcp` (API key, same scopes): see `mcp.md`. `GET /workflows?include=input` adds the input fields of own chains.
+- MCP server at `/mcp` (API key, same scopes): see `mcp.md`.
+- MCP OAuth 2.1 sign-in for ChatGPT and Claude (discovery, dynamic client registration, PKCE, refresh tokens); connected assistants can be disconnected in the portal. OAuth tokens work on `/mcp` only.
+- `GET /workflows?include=input` adds the input fields of own chains.
 
 ## 1.0.0
 

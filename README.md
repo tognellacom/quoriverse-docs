@@ -16,6 +16,7 @@ Quoriverse is the creator engine: a team of AI roles that turns a topic into rea
 | [Approval & download](help/en/approval-download.md) | [Freigabe & Download](help/de/approval-download.md) |
 | [Privacy](help/en/privacy.md) | [Datenschutz](help/de/privacy.md) |
 | [Use Quoriverse through the API](help/en/api.md) | [Quoriverse über die API nutzen](help/de/api.md) |
+| [Use Quoriverse in ChatGPT or Claude](help/en/assistants.md) | [Quoriverse in ChatGPT oder Claude nutzen](help/de/assistants.md) |
 | [FAQ](help/en/faq.md) | [FAQ](help/de/faq.md) |
 
 ## API (v1)
