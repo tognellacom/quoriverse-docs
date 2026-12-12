@@ -81,6 +81,7 @@ Restart Claude Desktop afterwards. Other agents: point any MCP client that suppo
 | `get_download` | `runs:read` | Download link for the ZIP (full-size images and texts, valid 24 hours) and the link to the run in the portal |
 | `approve_run` | `runs:write` | Approves, optionally with `edits`; answers with the download link and a short summary |
 | `reject_run` | `runs:write` | Rejects and releases the reservation |
+| `list_contents` | `runs:read` | Finds earlier content (the "My content" gallery): filter by brand, flow, channel, status (`waiting`, `approved`, `published`) or search text; newest first, with title, excerpt, preview link and paging (`nextCursor`) |
 | `wallet_balance` | `wallet:read` | Balance and reserved amount |
 
 `tools/list` only shows the tools your key's scopes allow. Tools accept the stable flow ids from `workflows-and-ids.md`

@@ -9,3 +9,5 @@ Quoriverse never releases content without your OK. A run stops at its approval p
    Before approval the export answers `409 not_approved`.
 
 A rejected run ends with the status `rejected`; unused reserved credit is released, see [Credits](credits.md).
+
+Find earlier results again with `GET /contents` (filters: `brandId`, `workflow`, `channel`, `status`, `q`) or the MCP tool `list_contents`. Content you delete in the portal moves to the trash for 30 days and is no longer listed.

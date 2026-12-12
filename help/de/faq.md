@@ -21,3 +21,6 @@ Es gibt kein Abo, das du kündigen müsstest: Du zahlst nur, was du nutzt. Um de
 
 ## Welche Plattformen werden unterstützt?
 Instagram, TikTok, YouTube Shorts, Facebook, Pinterest, LinkedIn, Blog und Newsletter. Quoriverse bereitet den Inhalt vor, du veröffentlichst ihn. Richte sie unter [Marke & Kanäle](./brand-channels.md) ein.
+
+## Wo finde ich meine früheren Bilder und Texte?
+Unter **Ergebnisse** in der Ansicht Galerie. Du kannst suchen, filtern, kopieren, herunterladen und gelöschte Inhalte aus dem Papierkorb zurückholen. Details: [Meine Inhalte](./my-content.md).

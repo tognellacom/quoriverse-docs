@@ -10,10 +10,13 @@ Quoriverse is the creator engine: a team of AI roles that turns a topic into rea
 | [Weekly plan](help/en/weekly-plan.md) | [Wochenplan](help/de/weekly-plan.md) |
 | [Repurpose content](help/en/repurpose.md) | [Content umwandeln](help/de/repurpose.md) |
 | [Carousel](help/en/carousel.md) | [Karussell](help/de/carousel.md) |
+| [Blog article with SEO](help/en/blog-article.md) | [Blogartikel mit SEO](help/de/blog-article.md) |
+| [Channel profile](help/en/channel-profile.md) | [Kanal-Auftritt](help/de/channel-profile.md) |
 | [Custom flows and flow editor](help/en/custom-flows.md) | [Eigene Ketten und Flow-Editor](help/de/custom-flows.md) |
 | [Brand & channels](help/en/brand-channels.md) | [Marke & Kanäle](help/de/brand-channels.md) |
 | [Credits & wallet](help/en/credits-wallet.md) | [Credits & Wallet](help/de/credits-wallet.md) |
 | [Approval & download](help/en/approval-download.md) | [Freigabe & Download](help/de/approval-download.md) |
+| [My content](help/en/my-content.md) | [Meine Inhalte](help/de/my-content.md) |
 | [Privacy](help/en/privacy.md) | [Datenschutz](help/de/privacy.md) |
 | [Use Quoriverse through the API](help/en/api.md) | [Quoriverse über die API nutzen](help/de/api.md) |
 | [Use Quoriverse in ChatGPT or Claude](help/en/assistants.md) | [Quoriverse in ChatGPT oder Claude nutzen](help/de/assistants.md) |

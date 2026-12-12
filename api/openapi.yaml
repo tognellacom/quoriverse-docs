@@ -395,6 +395,37 @@ paths:
           content:
             application/zip: {schema: {type: string, format: binary}}
         default: {$ref: '#/components/responses/Error'}
+  /api/v1/contents:
+    get:
+      tags: [Runs]
+      operationId: listContents
+      summary: List earlier content (the "My content" gallery), newest first
+      description: |
+        Needs scope `runs:read`. Finished content of the workspace: runs that wait for approval or are approved (running, failed and rejected runs have nothing to keep, deleted content is in the portal's trash).
+        A carousel or weekly plan is one entry with `imageCount` images. Each entry has a title, a text `excerpt`, an `imageUrl` (preview of the first image, works without a key for 10 minutes)
+        and `deleteOn` (set for content that is not approved: its files are removed on that date). Use `portalUrl` to open it, or the entry `id` with `GET /runs/{id}/result`.
+        The filters are the same as in the portal.
+      parameters:
+        - {name: brandId, in: query, description: Only content of this brand, schema: {type: string}}
+        - {name: workflow, in: query, description: Only content of this flow (public flow id or alias), schema: {type: string}}
+        - {name: channel, in: query, description: Only content for this channel (e.g. `instagram`, or the channel id of a brand channel), schema: {type: string}}
+        - {name: status, in: query, description: 'Status: `waiting` (waiting for approval), `approved` or `published`', schema: {type: string, enum: [waiting, approved, published]}}
+        - {name: q, in: query, description: Search in the texts (case-insensitive), schema: {type: string, maxLength: 100}}
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Page of entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/Content'}
+                  nextCursor: {type: [string, 'null']}
+        default: {$ref: '#/components/responses/Error'}
   /api/v1/wallet:
     get:
       tags: [Wallet]
@@ -477,7 +508,7 @@ components:
     WorkflowId:
       type: string
       description: Stable id of a built-in flow. Own chains use `chain-<name>`. `content-recycling` is accepted as an alias of `repurpose-content`.
-      enum: [creator-post, weekly-plan, carousel-post, repurpose-content, product-package, product-copy, product-photos, content-recycling]
+      enum: [creator-post, weekly-plan, carousel-post, channel-profile, blog-article, repurpose-content, product-package, product-copy, product-photos, content-recycling]
     Quality:
       type: string
       enum: [draft, standard, premium]
@@ -533,6 +564,29 @@ components:
         url: {type: string}
         mediaTypes: {type: array, items: {type: string}}
         active: {type: boolean}
+    Content:
+      type: object
+      properties:
+        id: {type: string, description: Run id}
+        workflow: {$ref: '#/components/schemas/WorkflowId'}
+        brandId: {type: [string, 'null']}
+        brandName: {type: [string, 'null']}
+        title: {type: string}
+        excerpt: {type: string, description: First 300 characters of the main text}
+        channels:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string}
+              name: {type: [string, 'null']}
+        status: {type: string, enum: [waiting, approved, published]}
+        createdAt: {type: string, format: date-time}
+        imageCount: {type: integer}
+        imageUrl: {type: [string, 'null'], description: Link to the first image (valid 10 minutes)}
+        imageUrlExpiresAt: {type: [string, 'null'], format: date-time}
+        deleteOn: {type: [string, 'null'], format: date-time, description: Files of content that is not approved are removed on this date}
+        portalUrl: {type: string}
     Run:
       type: object
       properties:

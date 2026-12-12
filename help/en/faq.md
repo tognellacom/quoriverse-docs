@@ -21,3 +21,6 @@ There is no subscription to cancel: you only pay for what you use. To close your
 
 ## Which platforms are supported?
 Instagram, TikTok, YouTube Shorts, Facebook, Pinterest, LinkedIn, blog and newsletter. Quoriverse prepares the content and you publish it. Set them up under [brand & channels](./brand-channels.md).
+
+## Where do I find my earlier images and texts?
+Under **Results**, in the Gallery view. You can search, filter, copy, download and restore deleted content from the trash. Details: [my content](./my-content.md).
